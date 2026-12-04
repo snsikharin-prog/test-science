@@ -1,281 +1,1335 @@
+
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ระบบการสอบออนไลน์พร้อมการควบคุมสภาพแวดล้อม</title>
-    <!-- นำเข้าแบบอักษร Sarabun จาก Google Fonts เพื่อความเป็นทางการ -->
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        /* การตั้งค่าตัวแปรสีและโครงสร้างพื้นฐาน (CSS Variables & Reset) */
-        :root {
-            --primary-color: #1A365D; /* สีน้ำเงินเข้ม สื่อถึงความน่าเชื่อถือทางวิชาการ */
-            --secondary-color: #2B6CB0;
-            --danger-color: #E53E3E; /* สีแดง สำหรับการแจ้งเตือนและข้อผิดพลาด */
-            --background-color: #F7FAFC;
-            --surface-color: #FFFFFF;
-            --text-main: #2D3748;
-            --text-muted: #718096;
-            --border-radius: 12px;
-            --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
-            --shadow-md: 0 4px 6px rgba(0,0,0,0.1);
-            --shadow-lg: 0 10px 15px rgba(0,0,0,0.1);
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบสอบออนไลน์ | วิทยาศาสตร์ 4</title>
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-        body { 
-            font-family: 'Sarabun', sans-serif; 
-            background-color: var(--background-color);
-            color: var(--text-main);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-        }
+<style>
+:root {
+    --primary: #1A365D;
+    --secondary: #2B6CB0;
+    --background: #F3F6FB;
+    --surface: #FFFFFF;
+    --text: #2D3748;
+    --muted: #718096;
+    --danger: #E53E3E;
+    --success: #16835D;
+    --border: #E2E8F0;
+    --radius: 14px;
+}
 
-        /* ส่วนหัวของหน้าเว็บ (Header Section) */
-        .system-header {
-            width: 100%;
-            background-color: var(--primary-color);
-            color: var(--surface-color);
-            padding: 1rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: var(--shadow-md);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
-        .header-title {
-            font-size: 1.25rem;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-        }
+body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--background);
+    color: var(--text);
+    min-height: 100vh;
+}
 
-        /* ส่วนแสดงเวลาถอยหลัง (Timer Component) */
-        .timer-badge {
-            background-color: var(--surface-color);
-            color: var(--danger-color);
-            padding: 0.5rem 1.5rem;
-            border-radius: 50px;
-            font-size: 1.25rem;
-            font-weight: 700;
-            box-shadow: var(--shadow-sm);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            border: 2px solid #FED7D7;
-        }
+button, input {
+    font-family: inherit;
+}
 
-        /* พื้นที่แสดงข้อสอบ (Examination Container) */
-        #exam-container { 
-            width: 100%; 
-            max-width: 1000px; 
-            height: calc(100vh - 120px); 
-            margin: 20px auto; 
-            background-color: var(--surface-color);
-            border-radius: var(--border-radius);
-            box-shadow: var(--shadow-lg);
-            overflow: hidden;
-            position: relative;
-            transition: all 0.3s ease;
-        }
+.header {
+    background: var(--primary);
+    color: white;
+    padding: 16px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 3px 12px rgba(0,0,0,.12);
+}
 
-        iframe { 
-            width: 100%; 
-            height: 100%; 
-            border: none; 
-            background-color: transparent;
-        }
+.header-title {
+    font-size: 19px;
+    font-weight: 600;
+}
 
-        /* ส่วนแสดงผลเมื่อมีการละเมิดเงื่อนไข (Overlay Warning Modal) */
-        #warning-overlay { 
-            display: none; 
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(26, 32, 44, 0.95); /* สีพื้นหลังกึ่งโปร่งใสที่มืดสนิท */
-            z-index: 9999;
-            justify-content: center;
-            align-items: center;
-            backdrop-filter: blur(5px);
-        }
+.header-subtitle {
+    font-size: 12px;
+    opacity: .8;
+}
 
-        .warning-card {
-            background-color: var(--surface-color);
-            padding: 3rem 2rem;
-            border-radius: var(--border-radius);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-            max-width: 600px;
-            width: 90%;
-            text-align: center;
-            border-top: 6px solid var(--danger-color);
-            animation: slideIn 0.4s ease-out forwards;
-        }
+.timer {
+    background: white;
+    color: var(--primary);
+    padding: 8px 18px;
+    border-radius: 50px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    min-width: 150px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
 
-        @keyframes slideIn {
-            from { transform: translateY(-50px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
+.timer.danger {
+    color: var(--danger);
+    background: #FFF5F5;
+    border: 2px solid var(--danger);
+    animation: pulse 1s infinite;
+}
 
-        .warning-icon {
-            font-size: 4rem;
-            color: var(--danger-color);
-            margin-bottom: 1rem;
-        }
+@keyframes pulse {
+    50% { opacity: .7; }
+}
 
-        .warning-title {
-            color: var(--danger-color);
-            font-size: 1.75rem;
-            font-weight: 700;
-            margin-bottom: 1rem;
-        }
+.container {
+    width: 94%;
+    max-width: 900px;
+    margin: 30px auto;
+}
 
-        .warning-detail {
-            font-size: 1.1rem;
-            color: var(--text-main);
-            line-height: 1.6;
-            background-color: #FFF5F5;
-            padding: 1.5rem;
-            border-radius: 8px;
-            border: 1px solid #FEB2B2;
-            margin-top: 1.5rem;
-        }
+.card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: 0 5px 20px rgba(0,0,0,.05);
+    margin-bottom: 20px;
+}
 
-        /* การปรับการแสดงผลบนอุปกรณ์เคลื่อนที่ (Responsive Media Queries) */
-        @media (max-width: 768px) {
-            .system-header {
-                flex-direction: column;
-                gap: 15px;
-                text-align: center;
-                padding: 1rem;
-            }
-            #exam-container {
-                height: calc(100vh - 160px);
-                margin: 10px auto;
-                border-radius: 0;
-            }
-        }
-    </style>
+.center {
+    text-align: center;
+}
+
+.logo {
+    width: 65px;
+    height: 65px;
+    margin: 0 auto 15px;
+    background: #EBF4FF;
+    color: var(--primary);
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+h1 {
+    font-size: 25px;
+    margin-bottom: 8px;
+    color: var(--primary);
+}
+
+.description {
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.field {
+    margin: 22px 0;
+}
+
+.field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.field input {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 20px;
+    text-align: center;
+    letter-spacing: 5px;
+    outline: none;
+}
+
+.field input:focus {
+    border-color: var(--secondary);
+    box-shadow: 0 0 0 3px rgba(43,108,176,.12);
+}
+
+.btn {
+    border: none;
+    padding: 13px 24px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.btn:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: white;
+    width: 100%;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--secondary);
+}
+
+.btn-success {
+    background: var(--success);
+    color: white;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.info-box {
+    background: #F7FAFC;
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.info-box small {
+    display: block;
+    color: var(--muted);
+}
+
+.info-box strong {
+    font-size: 19px;
+    color: var(--primary);
+}
+
+.notice {
+    background: #EBF8FF;
+    border: 1px solid #BEE3F8;
+    border-radius: 10px;
+    padding: 15px;
+    margin: 18px 0;
+    line-height: 1.8;
+}
+
+.notice.warning {
+    background: #FFF5F5;
+    border-color: #FEB2B2;
+}
+
+.student-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 15px;
+    background: #F7FAFC;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.student-info small {
+    display: block;
+    color: var(--muted);
+}
+
+.question-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 18px;
+}
+
+.question-number {
+    color: var(--secondary);
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.question-text {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.7;
+    margin-bottom: 16px;
+    white-space: pre-wrap;
+}
+
+.choice {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    margin: 9px 0;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.choice:hover, .choice.selected {
+    background: #EBF4FF;
+    border-color: var(--secondary);
+}
+
+.choice input {
+    margin-top: 5px;
+    accent-color: var(--secondary);
+}
+
+.choice-text {
+    line-height: 1.6;
+}
+
+.progress-area {
+    margin-bottom: 20px;
+}
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.progress-track {
+    height: 8px;
+    background: #E2E8F0;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background: var(--secondary);
+    width: 0;
+    transition: width .2s;
+}
+
+.exam-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.exam-actions .btn {
+    flex: 1;
+}
+
+.switch-warning {
+    display: none;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    background: #FFF5F5;
+    border: 1px solid #FEB2B2;
+    color: #C53030;
+    line-height: 1.7;
+}
+
+.switch-warning.show {
+    display: block;
+}
+
+.switch-count {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 30px;
+    background: #FFF5F5;
+    color: var(--danger);
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.status-message {
+    margin-top: 15px;
+    padding: 13px;
+    border-radius: 10px;
+    text-align: center;
+    display: none;
+}
+
+.status-message.error {
+    display: block;
+    background: #FFF5F5;
+    color: var(--danger);
+}
+
+.status-message.success {
+    display: block;
+    background: #F0FFF4;
+    color: var(--success);
+}
+
+.result-score {
+    font-size: 48px;
+    color: var(--success);
+    font-weight: 700;
+    margin: 20px 0;
+}
+
+.footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 20px;
+}
+
+@media(max-width:600px) {
+    .header {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .timer {
+        font-size: 22px;
+    }
+
+    .container {
+        margin: 15px auto;
+    }
+
+    .card {
+        padding: 20px;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .exam-actions {
+        flex-direction: column;
+    }
+}
+</style>
 </head>
+
 <body>
 
-    <!-- แถบนำทางและควบคุมสถานะด้านบน -->
-    <header class="system-header" id="main-header">
-        <div class="header-title">ระบบการสอบออนไลน์ (Online Examination System)</div>
-        <div class="timer-badge" id="timer-container">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="12 6 12 12 16 14"></polyline>
-            </svg>
-            <span id="time">10:00</span>
-        </div>
-    </header>
+<header class="header" id="mainHeader">
 
-    <!-- ส่วนพื้นที่แสดงข้อสอบ -->
-    <main id="exam-container">
-        <!-- หมายเหตุ: เปลี่ยน URL_ของ_GOOGLE_FORM_ที่นี่ เป็นลิงก์ฟอร์มที่ต้องการใช้งานจริง -->
-        <iframe id="google-form" src="https://docs.google.com/forms/d/e/1FAIpQLSfr-wkyN78zt4kd91l_AWCK2sGGpWZFfJWsG8JcRkRYIbZjjQ/viewform?usp=dialog"></iframe>
-    </main>
-
-    <!-- หน้าต่างซ้อนทับเมื่อเกิดการละเมิดเงื่อนไข -->
-    <div id="warning-overlay">
-        <div class="warning-card">
-            <div class="warning-icon">⚠️</div>
-            <h1 class="warning-title">การสอบถูกยกเลิกโดยอัตโนมัติ</h1>
-            <p style="font-size: 1.2rem; color: var(--text-muted);">ระบบตรวจพบการละเมิดเงื่อนไขการควบคุมสภาพแวดล้อมการสอบ</p>
-            <div class="warning-detail" id="violation-reason">
-                <!-- ข้อมูลสาเหตุการละเมิดจะถูกแทรกที่นี่ผ่าน JavaScript -->
-            </div>
+    <div>
+        <div class="header-title">ระบบการสอบออนไลน์</div>
+        <div class="header-subtitle">
+            วิทยาศาสตร์ 4 | งานและพลังงาน | ม.2
         </div>
     </div>
 
-    <script>
-        // 1. การกำหนดตัวแปรโครงสร้างหลัก
-        const DURATION_MINUTES = 80;
-        let timeInSeconds = DURATION_MINUTES * 80; // 600 วินาที
-        const timeDisplay = document.getElementById('time');
-        const examContainer = document.getElementById('exam-container');
-        const warningOverlay = document.getElementById('warning-overlay');
-        const violationReason = document.getElementById('violation-reason');
-        const mainHeader = document.getElementById('main-header');
-        const iframeElement = document.getElementById('google-form');
-        let isExamActive = true;
+    <div class="timer hidden" id="timer">01:30:00</div>
 
-        // 2. ฟังก์ชันกลไกการนับเวลาถอยหลัง
-        const countdownTimer = setInterval(() => {
-            if (!isExamActive) {
-                clearInterval(countdownTimer);
-                return;
-            }
+</header>
 
-            timeInSeconds--;
-            let minutes = Math.floor(timeInSeconds / 60);
-            let seconds = timeInSeconds % 60;
+<main class="container">
 
-            let displayMinutes = minutes < 10 ? '0' + minutes : minutes;
-            let displaySeconds = seconds < 10 ? '0' + seconds : seconds;
+    <!-- LOGIN -->
+    <section id="loginSection" class="card center">
 
-            timeDisplay.textContent = `${displayMinutes}:${displaySeconds}`;
+        <div class="logo">EX</div>
 
-            // เพิ่มการเปลี่ยนสีเมื่อเวลาเหลือน้อยกว่า 1 นาที (60 วินาที)
-            if (timeInSeconds <= 60) {
-                document.getElementById('timer-container').style.backgroundColor = '#FFF5F5';
-                document.getElementById('timer-container').style.borderColor = '#E53E3E';
-            }
+        <h1>Online Examination</h1>
 
-            if (timeInSeconds <= 0) {
-                clearInterval(countdownTimer);
-                terminateExamination('ระบบหมดเวลาการทำข้อสอบตามที่กำหนด (Time Expired)');
-            }
-        }, 1000);
+        <p class="description">
+            ระบบสอบออนไลน์ รายวิชาวิทยาศาสตร์ 4
+            เรื่อง งานและพลังงาน ชั้นมัธยมศึกษาปีที่ 2
+        </p>
 
-        // 3. ฟังก์ชันยุติการสอบและทำลายข้อมูล
-        function terminateExamination(reason) {
-            isExamActive = false;
-            
-            // ลบเนื้อหาเพื่อตัดการเชื่อมต่อและแสดงหน้าต่างซ้อนทับ (Overlay)
-            examContainer.innerHTML = ''; 
-            examContainer.style.display = 'none';
-            mainHeader.style.display = 'none';
-            
-            warningOverlay.style.display = 'flex';
-            violationReason.innerHTML = `<strong>สาเหตุ:</strong> ${reason}<br><br><span style="color: #E53E3E; font-weight: 600;">ระบบได้ทำการระงับสิทธิ์และยกเลิกการบันทึกข้อมูลของท่านเรียบร้อยแล้ว</span>`;
+        <div class="field">
+            <label>กรุณากรอกรหัสประจำตัวนักเรียน 5 หลัก</label>
+
+            <input
+                type="text"
+                id="studentId"
+                maxlength="5"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="00000">
+        </div>
+
+        <button class="btn btn-primary" id="verifyBtn"
+            onclick="verifyStudent()">
+            ตรวจสอบและเข้าสู่ระบบ
+        </button>
+
+        <div id="loginMessage" class="status-message"></div>
+
+    </section>
+
+    <!-- INSTRUCTIONS -->
+    <section id="instructionSection" class="card hidden">
+
+        <h1 class="center">คำชี้แจงการสอบ</h1>
+
+        <p class="description center">
+            โปรดตรวจสอบข้อมูลและอ่านคำชี้แจงก่อนเริ่มทำข้อสอบ
+        </p>
+
+        <div class="student-info">
+            <div>
+                <small>ชื่อ-นามสกุล</small>
+                <strong id="studentName">-</strong>
+            </div>
+
+            <div>
+                <small>ชั้นเรียน</small>
+                <strong id="studentClass">-</strong>
+            </div>
+
+            <div>
+                <small>เลขที่</small>
+                <strong id="studentNo">-</strong>
+            </div>
+        </div>
+
+        <div class="info-grid">
+
+            <div class="info-box">
+                <small>จำนวนข้อสอบ</small>
+                <strong id="totalQuestions">0 ข้อ</strong>
+            </div>
+
+            <div class="info-box">
+                <small>เวลาสอบ</small>
+                <strong>90 นาที</strong>
+            </div>
+
+            <div class="info-box">
+                <small>สลับแท็บได้</small>
+                <strong>2 ครั้ง</strong>
+            </div>
+
+        </div>
+
+        <div class="notice">
+            <strong>ข้อปฏิบัติในการสอบ</strong>
+            <br>1. ผู้เข้าสอบต้องทำข้อสอบด้วยตนเอง
+            <br>2. อนุญาตให้สลับแท็บได้ไม่เกิน 2 ครั้ง
+            <br>3. การสลับแท็บครั้งที่ 3 ระบบจะยุติการสอบทันที
+            <br>4. เมื่อหมดเวลา ระบบจะส่งคำตอบโดยอัตโนมัติ
+            <br>5. ไม่สามารถเข้าสอบซ้ำด้วยรหัสนักเรียนเดิมได้
+        </div>
+
+        <div class="notice warning">
+            <strong>คำเตือน:</strong>
+            เมื่อกดเริ่มสอบ ระบบจะเริ่มนับเวลาถอยหลัง 01:30:00 ทันที
+            และไม่สามารถเริ่มเวลาใหม่ด้วยการรีเฟรชหน้าเว็บได้
+        </div>
+
+        <button class="btn btn-primary" id="startBtn"
+            onclick="beginExam()">
+            เริ่มทำข้อสอบ
+        </button>
+
+        <div id="instructionMessage" class="status-message"></div>
+
+    </section>
+
+    <!-- EXAM -->
+    <section id="examSection" class="hidden">
+
+        <div class="card">
+
+            <div class="student-info">
+                <div>
+                    <small>ผู้เข้าสอบ</small>
+                    <strong id="examStudentName">-</strong>
+                </div>
+
+                <div>
+                    <small>ชั้น</small>
+                    <strong id="examStudentClass">-</strong>
+                </div>
+
+                <div>
+                    <small>จำนวนการสลับแท็บ</small>
+                    <strong id="examSwitchCount">0 / 2</strong>
+                </div>
+            </div>
+
+            <!-- SWITCH WARNING -->
+            <div id="switchWarning" class="switch-warning">
+
+                <strong>คำเตือน: ตรวจพบการสลับแท็บ</strong>
+
+                <div id="switchWarningText">
+                    กรุณากลับมาทำข้อสอบ
+                </div>
+
+                <div class="switch-count" id="switchCounter">
+                    0 / 2 ครั้ง
+                </div>
+
+            </div>
+
+            <div class="progress-area">
+
+                <div class="progress-label">
+                    <span>ความคืบหน้าการทำข้อสอบ</span>
+                    <strong id="progressText">0 / 0</strong>
+                </div>
+
+                <div class="progress-track">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+
+            </div>
+
+            <div id="questionsContainer"></div>
+
+            <div class="exam-actions">
+                <button class="btn btn-success" id="submitBtn"
+                    onclick="confirmSubmit()">
+                    ส่งข้อสอบ
+                </button>
+            </div>
+
+            <p class="description center" style="margin-top:15px">
+                กรุณาตรวจสอบคำตอบก่อนส่งข้อสอบ
+            </p>
+
+        </div>
+
+    </section>
+
+    <!-- RESULT -->
+    <section id="resultSection" class="card center hidden">
+
+        <div class="logo">✓</div>
+
+        <h1 id="resultTitle">ส่งข้อสอบเรียบร้อยแล้ว</h1>
+
+        <p class="description" id="resultDescription">
+            ระบบกำลังประมวลผล
+        </p>
+
+        <div class="result-score" id="resultScore">0</div>
+
+        <p id="resultTotal"></p>
+
+        <div class="notice">
+            <strong>สถานะการสอบ:</strong>
+            <span id="resultStatus"></span>
+        </div>
+
+        <p class="description">
+            สามารถปิดหน้าต่างนี้ได้
+        </p>
+
+    </section>
+
+</main>
+
+<footer class="footer">
+    Online Examination System | Science 4
+</footer>
+
+<script>
+
+// ============================================================
+// 1. CONFIGURATION
+// ============================================================
+
+const API_URL = 'https://script.google.com/macros/s/AKfycbxBbPBOtYEwyRKLY9mj9YQn2JdAR7O1wtAyx3Pdc8m5FdDy_9icarvSNjudVp8ojghENQ/exec';
+
+const EXAM_DURATION = 90 * 60 * 1000;
+
+// อนุญาตสลับแท็บได้ไม่เกิน 2 ครั้ง
+const MAX_SWITCH_COUNT = 2;
+
+// ============================================================
+// 2. GLOBAL VARIABLES
+// ============================================================
+
+let currentStudent = null;
+
+let questions = [];
+
+let answers = {};
+
+let deadline = null;
+
+let switchCount = 0;
+
+let isExamActive = false;
+
+let isSubmitting = false;
+
+let countdownInterval = null;
+
+let switchRequestPending = false;
+
+let studentStorageKey = '';
+
+let currentSessionKey = '';
+
+// ============================================================
+// 3. API CONNECTION
+// ============================================================
+
+async function callAPI(action, payload = {}) {
+
+    const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify({
+            action: action,
+            payload: payload
+        })
+    });
+
+    if (!response.ok) {
+        throw new Error('ไม่สามารถเชื่อมต่อ Backend ได้');
+    }
+
+    return await response.json();
+
+}
+
+// ============================================================
+// 4. MESSAGE
+// ============================================================
+
+function showMessage(elementId, message, type = 'error') {
+
+    const el = document.getElementById(elementId);
+
+    el.textContent = message;
+
+    el.className = 'status-message ' + type;
+
+}
+
+function hideMessage(elementId) {
+
+    const el = document.getElementById(elementId);
+
+    el.className = 'status-message';
+
+    el.textContent = '';
+
+}
+
+// ============================================================
+// 5. VERIFY STUDENT
+// ============================================================
+
+async function verifyStudent() {
+
+    const id = document.getElementById('studentId').value.trim();
+
+    hideMessage('loginMessage');
+
+    if (!/^\d{5}$/.test(id)) {
+        showMessage('loginMessage', 'กรุณากรอกรหัสนักเรียน 5 หลัก');
+        return;
+    }
+
+    if (!API_URL.startsWith('https://script.google.com/')) {
+        showMessage('loginMessage', 'กรุณาตั้งค่า API_URL ให้ถูกต้อง');
+        return;
+    }
+
+    const btn = document.getElementById('verifyBtn');
+
+    btn.disabled = true;
+    btn.textContent = 'กำลังตรวจสอบ...';
+
+    try {
+
+        const result = await callAPI('verifyStudent', {
+            studentId: id
+        });
+
+        if (result.status === 'already_done') {
+            showMessage(
+                'loginMessage',
+                'รหัสนักเรียนนี้ได้ส่งข้อสอบแล้ว ไม่สามารถสอบซ้ำได้'
+            );
+            return;
         }
 
-        // 4. กลไกการตรวจสอบพฤติกรรมการใช้งาน
-        
-        function handleVisibilityChange() {
-            if (document.hidden || document.visibilityState === 'hidden') {
-                if (isExamActive) {
-                    terminateExamination('ตรวจพบการสลับแท็บ (Tab Switching) หรือซ่อนหน้าต่างเบราว์เซอร์');
-                }
+        if (result.status !== 'valid') {
+            showMessage(
+                'loginMessage',
+                result.message || 'ไม่พบข้อมูลนักเรียน'
+            );
+            return;
+        }
+
+        currentStudent = result.student;
+
+        studentStorageKey = 'science_exam_answers_' + id;
+
+        currentSessionKey = 'science_exam_switch_' + id;
+
+        const questionResult = await callAPI('getQuestions');
+
+        if (questionResult.status !== 'ok') {
+            throw new Error(questionResult.message || 'โหลดข้อสอบไม่สำเร็จ');
+        }
+
+        questions = questionResult.questions || [];
+
+        if (!questions.length) {
+            throw new Error('ไม่พบข้อสอบในระบบ');
+        }
+
+        document.getElementById('studentName').textContent =
+            currentStudent.name;
+
+        document.getElementById('studentClass').textContent =
+            currentStudent.classRoom;
+
+        document.getElementById('studentNo').textContent =
+            currentStudent.no;
+
+        document.getElementById('totalQuestions').textContent =
+            questions.length + ' ข้อ';
+
+        document.getElementById('loginSection').classList.add('hidden');
+
+        document.getElementById('instructionSection').classList.remove('hidden');
+
+    } catch (error) {
+
+        showMessage('loginMessage', error.message);
+
+    } finally {
+
+        btn.disabled = false;
+
+        btn.textContent = 'ตรวจสอบและเข้าสู่ระบบ';
+
+    }
+
+}
+
+// ============================================================
+// 6. BEGIN EXAM
+// ============================================================
+
+async function beginExam() {
+
+    const btn = document.getElementById('startBtn');
+
+    btn.disabled = true;
+
+    btn.textContent = 'กำลังเตรียมระบบสอบ...';
+
+    try {
+
+        const result = await callAPI('startExam', {
+            studentId: currentStudent.id
+        });
+
+        if (result.status !== 'ok') {
+
+            throw new Error(
+                result.message || 'ไม่สามารถเริ่มสอบได้'
+            );
+
+        }
+
+        deadline = Number(result.deadline);
+
+        if (!Number.isFinite(deadline) || deadline <= Date.now()) {
+            throw new Error('Session หมดอายุ กรุณาติดต่อครู');
+        }
+
+        // กู้คืนคำตอบ
+        const savedAnswers = localStorage.getItem(studentStorageKey);
+
+        if (savedAnswers) {
+            try {
+                answers = JSON.parse(savedAnswers) || {};
+            } catch (e) {
+                answers = {};
             }
         }
 
-        function handleWindowBlur() {
-            if (!isExamActive) return;
+        // จำนวนสลับแท็บจาก Backend
+        switchCount = Number(result.switchCount || 0);
 
-            setTimeout(() => {
-                const activeElement = document.activeElement;
-                if (activeElement !== iframeElement) {
-                    terminateExamination('ตรวจพบการสลับหน้าต่างโปรแกรม หรือการใช้งานแอปพลิเคชันอื่น (Application Switching)');
-                }
-            }, 100);
+        localStorage.setItem(
+            currentSessionKey,
+            String(switchCount)
+        );
+
+        renderQuestions();
+
+        document.getElementById('examStudentName').textContent =
+            currentStudent.name;
+
+        document.getElementById('examStudentClass').textContent =
+            currentStudent.classRoom;
+
+        document.getElementById('examSwitchCount').textContent =
+            switchCount + ' / ' + MAX_SWITCH_COUNT;
+
+        document.getElementById('instructionSection').classList.add('hidden');
+
+        document.getElementById('examSection').classList.remove('hidden');
+
+        document.getElementById('timer').classList.remove('hidden');
+
+        isExamActive = true;
+
+        startTimer();
+
+    } catch (error) {
+
+        showMessage('instructionMessage', error.message);
+
+    } finally {
+
+        btn.disabled = false;
+
+        btn.textContent = 'เริ่มทำข้อสอบ';
+
+    }
+
+}
+
+// ============================================================
+// 7. RENDER QUESTIONS
+// ============================================================
+
+function renderQuestions() {
+
+    const container = document.getElementById('questionsContainer');
+
+    container.innerHTML = '';
+
+    questions.forEach((q, index) => {
+
+        const card = document.createElement('div');
+
+        card.className = 'question-card';
+
+        const number = document.createElement('div');
+
+        number.className = 'question-number';
+
+        number.textContent = 'ข้อที่ ' + (index + 1);
+
+        const question = document.createElement('div');
+
+        question.className = 'question-text';
+
+        question.textContent = q.question;
+
+        card.appendChild(number);
+
+        card.appendChild(question);
+
+        q.choices.forEach((choice, choiceIndex) => {
+
+            const label = document.createElement('label');
+
+            label.className = 'choice';
+
+            const radio = document.createElement('input');
+
+            radio.type = 'radio';
+
+            radio.name = 'question_' + index;
+
+            radio.value = choiceIndex;
+
+            radio.checked =
+                Number(answers[String(q.id)]) === choiceIndex;
+
+            if (radio.checked) {
+                label.classList.add('selected');
+            }
+
+            radio.addEventListener('change', () => {
+
+                if (!isExamActive) return;
+
+                answers[String(q.id)] = choiceIndex;
+
+                saveAnswers();
+
+                updateProgress();
+
+                document.querySelectorAll(
+                    'input[name="question_' + index + '"]'
+                ).forEach(input => {
+                    input.closest('.choice').classList.toggle(
+                        'selected',
+                        input.checked
+                    );
+                });
+
+            });
+
+            const text = document.createElement('span');
+
+            text.className = 'choice-text';
+
+            text.textContent = choice;
+
+            label.appendChild(radio);
+
+            label.appendChild(text);
+
+            card.appendChild(label);
+
+        });
+
+        container.appendChild(card);
+
+    });
+
+    updateProgress();
+
+}
+
+// ============================================================
+// 8. SAVE ANSWERS
+// ============================================================
+
+function saveAnswers() {
+
+    try {
+        localStorage.setItem(
+            studentStorageKey,
+            JSON.stringify(answers)
+        );
+    } catch (error) {
+        console.error(error);
+    }
+
+}
+
+// ============================================================
+// 9. PROGRESS
+// ============================================================
+
+function updateProgress() {
+
+    const answered = Object.keys(answers).filter(id =>
+        answers[id] !== undefined &&
+        answers[id] !== null
+    ).length;
+
+    const total = questions.length;
+
+    document.getElementById('progressText').textContent =
+        answered + ' / ' + total;
+
+    document.getElementById('progressBar').style.width =
+        (total ? answered / total * 100 : 0) + '%';
+
+}
+
+// ============================================================
+// 10. COUNTDOWN TIMER 90 MINUTES
+// ============================================================
+
+function startTimer() {
+
+    clearInterval(countdownInterval);
+
+    function tick() {
+
+        if (!isExamActive) return;
+
+        const remaining = Math.max(0, deadline - Date.now());
+
+        const totalSeconds = Math.ceil(remaining / 1000);
+
+        const hours = Math.floor(totalSeconds / 3600);
+
+        const minutes = Math.floor((totalSeconds % 3600) / 60);
+
+        const seconds = totalSeconds % 60;
+
+        document.getElementById('timer').textContent = [
+            String(hours).padStart(2, '0'),
+            String(minutes).padStart(2, '0'),
+            String(seconds).padStart(2, '0')
+        ].join(':');
+
+        if (remaining <= 60000) {
+            document.getElementById('timer').classList.add('danger');
         }
 
-        document.addEventListener('visibilitychange', handleVisibilityChange);
-        window.addEventListener('blur', handleWindowBlur);
+        if (remaining <= 0) {
 
-    </script>
+            clearInterval(countdownInterval);
+
+            submitExam('หมดเวลา', true);
+
+        }
+
+    }
+
+    tick();
+
+    countdownInterval = setInterval(tick, 250);
+
+}
+
+// ============================================================
+// 11. SWITCH TAB CONTROL
+// ============================================================
+
+function updateSwitchDisplay() {
+
+    document.getElementById('examSwitchCount').textContent =
+        switchCount + ' / ' + MAX_SWITCH_COUNT;
+
+    document.getElementById('switchCounter').textContent =
+        switchCount + ' / ' + MAX_SWITCH_COUNT + ' ครั้ง';
+
+}
+
+function showSwitchWarning() {
+
+    const warning = document.getElementById('switchWarning');
+
+    const text = document.getElementById('switchWarningText');
+
+    warning.classList.add('show');
+
+    if (switchCount === 1) {
+
+        text.textContent =
+            'ตรวจพบการสลับแท็บครั้งที่ 1 คุณยังสามารถทำข้อสอบต่อได้';
+
+    } else if (switchCount === 2) {
+
+        text.textContent =
+            'ตรวจพบการสลับแท็บครั้งที่ 2 นี่เป็นโอกาสสุดท้าย หากสลับอีกครั้งระบบจะยุติการสอบ';
+
+    }
+
+    updateSwitchDisplay();
+
+}
+
+async function handleVisibilityChange() {
+
+    if (
+        !isExamActive ||
+        document.visibilityState !== 'hidden' ||
+        switchRequestPending
+    ) {
+        return;
+    }
+
+    switchRequestPending = true;
+
+    try {
+
+        // บันทึกจำนวนครั้งที่ Backend
+        const result = await callAPI('recordSwitch', {
+            studentId: currentStudent.id
+        });
+
+        if (result.status === 'expired') {
+
+            submitExam('หมดเวลา', true);
+
+            return;
+        }
+
+        if (result.status !== 'ok' &&
+            result.status !== 'terminated') {
+
+            throw new Error(
+                result.message || 'ไม่สามารถบันทึกการสลับแท็บได้'
+            );
+
+        }
+
+        // รับค่าจำนวนครั้งจาก Backend
+        switchCount = Number(result.switchCount);
+
+        localStorage.setItem(
+            currentSessionKey,
+            String(switchCount)
+        );
+
+        updateSwitchDisplay();
+
+        // ครั้งที่ 3 ยุติการสอบ
+        if (result.status === 'terminated') {
+
+            submitExam(
+                'ยุติการสอบเนื่องจากสลับแท็บเกิน 2 ครั้ง',
+                true
+            );
+
+            return;
+        }
+
+        // ครั้งที่ 1 และ 2 แสดงคำเตือน
+        showSwitchWarning();
+
+    } catch (error) {
+
+        // ไม่อนุญาตให้ทำข้อสอบต่อหากตรวจสอบการสลับแท็บไม่ได้
+        submitExam(
+            'ไม่สามารถตรวจสอบการสลับแท็บกับระบบได้',
+            true
+        );
+
+    } finally {
+
+        switchRequestPending = false;
+
+    }
+
+}
+
+document.addEventListener(
+    'visibilitychange',
+    handleVisibilityChange
+);
+
+// ============================================================
+// 12. CONFIRM SUBMIT
+// ============================================================
+
+function confirmSubmit() {
+
+    if (!isExamActive || isSubmitting) return;
+
+    const answered = Object.keys(answers).length;
+
+    const unanswered = questions.length - answered;
+
+    const message = unanswered > 0
+        ? 'ยังไม่ได้ตอบ ' + unanswered + ' ข้อ ต้องการส่งข้อสอบหรือไม่?'
+        : 'ยืนยันการส่งข้อสอบหรือไม่?';
+
+    if (confirm(message)) {
+        submitExam('ส่งข้อสอบแล้ว', false);
+    }
+
+}
+
+// ============================================================
+// 13. SUBMIT EXAM
+// ============================================================
+
+async function submitExam(status, automatic = false) {
+
+    if (isSubmitting || !currentStudent) return;
+
+    isSubmitting = true;
+
+    isExamActive = false;
+
+    clearInterval(countdownInterval);
+
+    document.getElementById('submitBtn').disabled = true;
+
+    document.getElementById('examSection').classList.add('hidden');
+
+    document.getElementById('timer').classList.add('hidden');
+
+    document.getElementById('mainHeader').classList.add('hidden');
+
+    document.getElementById('resultSection').classList.remove('hidden');
+
+    document.getElementById('resultTitle').textContent =
+        'กำลังบันทึกผลการสอบ';
+
+    document.getElementById('resultDescription').textContent =
+        'กรุณารอสักครู่ ระบบกำลังประมวลผลคำตอบ';
+
+    document.getElementById('resultScore').textContent = '...';
+
+    try {
+
+        const result = await callAPI('submitScore', {
+
+            student: currentStudent,
+
+            answers: answers,
+
+            examStatus: status,
+
+            switchCount: switchCount
+
+        });
+
+        if (result.status === 'saved') {
+
+            localStorage.removeItem(studentStorageKey);
+
+            localStorage.removeItem(currentSessionKey);
+
+            document.getElementById('resultTitle').textContent =
+                'บันทึกผลการสอบเรียบร้อย';
+
+            document.getElementById('resultDescription').textContent =
+                'ระบบบันทึกคะแนนลงฐานข้อมูลเรียบร้อยแล้ว';
+
+            document.getElementById('resultScore').textContent =
+                result.score + ' คะแนน';
+
+            document.getElementById('resultTotal').textContent =
+                'จากทั้งหมด ' + result.totalQuestions + ' ข้อ';
+
+            document.getElementById('resultStatus').textContent =
+                result.examStatus;
+
+        } else if (result.status === 'duplicate') {
+
+            document.getElementById('resultTitle').textContent =
+                'มีข้อมูลการสอบอยู่แล้ว';
+
+            document.getElementById('resultDescription').textContent =
+                result.message;
+
+            document.getElementById('resultScore').textContent = '-';
+
+        } else {
+
+            throw new Error(
+                result.message || 'ไม่สามารถบันทึกผลสอบได้'
+            );
+
+        }
+
+    } catch (error) {
+
+        document.getElementById('resultTitle').textContent =
+            'ไม่สามารถบันทึกผลสอบได้';
+
+        document.getElementById('resultDescription').textContent =
+            error.message + ' กรุณาติดต่อครูผู้คุมสอบ';
+
+        document.getElementById('resultScore').textContent = '-';
+
+        document.getElementById('resultTotal').textContent =
+            'คำตอบยังคงอยู่ในหน่วยความจำของเบราว์เซอร์';
+
+        document.getElementById('resultStatus').textContent =
+            'รอการตรวจสอบและบันทึกจากครู';
+
+    }
+
+}
+
+</script>
+
 </body>
 </html>
